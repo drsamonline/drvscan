@@ -1,5 +1,11 @@
 # drvscan
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="drvscan: Windows driver inventory, health audit, backup verification and update utility" width="100%">
+</p>
+<!-- visual:end -->
+
 `drvscan` is a standalone, native 64-bit Windows driver inventory, health audit, update, export, and backup verification utility written in Rust. It provides both a CLI (`drvscan.exe`) and a pure Win32 FFI graphical interface (`drvscan-gui.exe`).
 
 ## Features

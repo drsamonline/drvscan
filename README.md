@@ -6,6 +6,9 @@
 </p>
 <!-- visual:end -->
 
+**Tests:** 7 passed — `cargo test`, run in CI.
+
+
 **Page:** https://drsamonline.github.io/drvscan/
 
 

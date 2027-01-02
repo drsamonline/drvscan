@@ -4,6 +4,13 @@ use serde_json::json;
 use std::path::PathBuf;
 use std::process;
 
+fn print_json<T: serde::Serialize>(value: &T) {
+    match serde_json::to_string_pretty(value) {
+        Ok(s) => println!("{s}"),
+        Err(e) => eprintln!("could not serialise the result as JSON: {e}"),
+    }
+}
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn print_help() {
@@ -54,7 +61,7 @@ fn run_check(json_mode: bool) -> i32 {
                     "total_memory_mb": sys.total_memory_mb,
                     "cpu_count": sys.cpu_count,
                 });
-                println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+                print_json(&payload);
             } else {
                 println!(
                     "CHECK OK: {} driver(s) enumerated, {} ({} MB RAM, {} CPUs)",
@@ -69,7 +76,7 @@ fn run_check(json_mode: bool) -> i32 {
         Err(err) => {
             if json_mode {
                 let payload = json!({ "ok": false, "error": err });
-                println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+                print_json(&payload);
             } else {
                 eprintln!("CHECK FAILED: {err}");
             }
@@ -173,7 +180,7 @@ fn run_selftest(json_mode: bool) -> i32 {
             "ok": all_ok,
             "checks": checks.iter().map(|(n, ok)| json!({ "name": n, "ok": ok })).collect::<Vec<_>>()
         });
-        println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+        print_json(&payload);
     } else {
         for (name, ok) in &checks {
             println!("[{}] {name}", if *ok { "PASS" } else { "FAIL" });
@@ -275,7 +282,7 @@ fn run() -> i32 {
             let _ = state::save_state(&st, false);
 
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&filtered).unwrap());
+                print_json(&filtered);
             } else {
                 print!("{}", core::format_drivers_table(&filtered));
             }
@@ -299,7 +306,7 @@ fn run() -> i32 {
             let _ = state::save_state(&st, false);
 
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                print_json(&report);
             } else {
                 print!("{}", core::format_audit_report(&report));
             }
@@ -308,7 +315,7 @@ fn run() -> i32 {
         "sysinfo" => {
             let sys = platform::collect_system_summary();
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&sys).unwrap());
+                print_json(&sys);
             } else {
                 print!("{}", core::format_sysinfo(&sys));
             }
@@ -360,14 +367,10 @@ fn run() -> i32 {
                         match core::verify_backup_dir(&out_dir) {
                             Ok(vr) => {
                                 if json_mode {
-                                    println!(
-                                        "{}",
-                                        serde_json::to_string_pretty(&serde_json::json!({
+                                    print_json(&serde_json::json!({
                                             "manifest": manifest,
                                             "verify": vr
-                                        }))
-                                        .unwrap()
-                                    );
+                                        }));
                                 } else {
                                     println!(
                                         "Backup complete: {} driver(s), {} file(s), {} bytes -> {}",
@@ -382,15 +385,11 @@ fn run() -> i32 {
                             }
                             Err(e) => {
                                 if json_mode {
-                                    println!(
-                                        "{}",
-                                        serde_json::to_string_pretty(&serde_json::json!({
+                                    print_json(&serde_json::json!({
                                             "ok": false,
                                             "error": format!("Backup verification failed: {e}"),
                                             "manifest": manifest
-                                        }))
-                                        .unwrap()
-                                    );
+                                        }));
                                 } else {
                                     eprintln!("Backup verification failed: {e}");
                                 }
@@ -399,7 +398,7 @@ fn run() -> i32 {
                         }
                     }
                     if json_mode {
-                        println!("{}", serde_json::to_string_pretty(&manifest).unwrap());
+                        print_json(&manifest);
                     } else {
                         println!(
                             "Backup complete: {} driver(s), {} file(s), {} bytes -> {}",
@@ -426,7 +425,7 @@ fn run() -> i32 {
             match core::verify_backup_dir(&dir) {
                 Ok(report) => {
                     if json_mode {
-                        println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                        print_json(&report);
                     } else {
                         print!("{}", core::format_verify_report(&report));
                     }
@@ -445,7 +444,7 @@ fn run() -> i32 {
         "check-updates" => {
             let report = platform::check_driver_updates();
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                print_json(&report);
             } else {
                 print!("{}", core::format_update_check(&report));
             }
@@ -491,7 +490,7 @@ fn run() -> i32 {
             st.last_run_utc = core::current_utc_iso();
             let _ = state::save_state(&st, false);
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                print_json(&report);
             } else {
                 print!("{}", core::format_update_install_report(&report));
             }
@@ -598,7 +597,7 @@ fn run() -> i32 {
                     "count": filtered.len(),
                     "bytes": body.len(),
                 });
-                println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+                print_json(&payload);
             } else {
                 println!(
                     "Exported {} driver(s) -> {} ({fmt}, {} bytes)",
@@ -617,7 +616,7 @@ fn run() -> i32 {
             let dir = PathBuf::from(&rest[0]);
             let report = platform::restore_drivers(&dir);
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                print_json(&report);
             } else {
                 print!("{}", core::format_restore_report(&report));
             }
@@ -635,7 +634,7 @@ fn run() -> i32 {
             };
             let report = platform::create_restore_point(&desc);
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                print_json(&report);
             } else {
                 print!("{}", core::format_restore_point_report(&report));
             }
@@ -652,7 +651,7 @@ fn run() -> i32 {
             }
             let report = platform::run_fix(&rest[0]);
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                print_json(&report);
             } else {
                 print!("{}", core::format_fix_report(&report));
             }
@@ -666,7 +665,7 @@ fn run() -> i32 {
             let mode = rest.first().map(|s| s.as_str()).unwrap_or("high-perf");
             let report = platform::set_power_plan(mode);
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                print_json(&report);
             } else {
                 print!("{}", core::format_power_plan_report(&report));
             }

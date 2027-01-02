@@ -16,7 +16,7 @@ Audit run on 2027-01-02 against the repository at that date.
 ## Fixes
 
 - 32 `.unwrap()` calls in the source, 17 of them in `src/main.rs`. Replace with handled errors so a bad file or a missing API cannot panic the app.
-- No CHANGELOG.md yet.
+- Done 2027-01-02: CHANGELOG.md added.
 
 ## Improvements
 

@@ -35,32 +35,19 @@ fn trim_and_bound(s: &str, max_chars: usize) -> String {
 
 /// Returns true when running in automated test mode (`DRVSCAN_TEST_MODE=1` or `GUI_TEST_MODE=1`).
 pub fn is_test_mode() -> bool {
-    std::env::var("DRVSCAN_TEST_MODE").ok().as_deref() == Some("1")
-        || std::env::var("GUI_TEST_MODE").ok().as_deref() == Some("1")
+    winstate::is_test_mode("DRVSCAN")
 }
 
 /// Resolves `%APPDATA%\drvscan\state.json`.
 pub fn state_file_path() -> Option<PathBuf> {
-    std::env::var_os("APPDATA")
-        .map(|appdata| PathBuf::from(appdata).join("drvscan").join("state.json"))
+    winstate::state_path("drvscan")
 }
 
 /// Loads state from a specific path, renaming corrupt JSON to `*.json.bad` and returning defaults.
 pub fn load_state_from(path: &Path) -> AppState {
-    let Ok(raw) = fs::read_to_string(path) else {
-        return AppState::default();
-    };
-    match serde_json::from_str::<AppState>(&raw) {
-        Ok(mut state) => {
-            state.sanitize();
-            state
-        }
-        Err(_) => {
-            let bad_path = path.with_extension("json.bad");
-            let _ = fs::rename(path, bad_path);
-            AppState::default()
-        }
-    }
+    let mut state: AppState = winstate::load(path);
+    state.sanitize();
+    state
 }
 
 /// Atomically saves state to `path` via `.tmp` + rename. Skipped when `skip_write` is true.
@@ -68,27 +55,9 @@ pub fn save_state_to(path: &Path, state: &AppState, skip_write: bool) -> Result<
     if skip_write || is_test_mode() {
         return Ok(());
     }
-
     let mut clean = state.clone();
     clean.sanitize();
-
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| {
-            format!(
-                "Failed to create state directory '{}': {e}",
-                parent.display()
-            )
-        })?;
-    }
-
-    let json = serde_json::to_string_pretty(&clean)
-        .map_err(|e| format!("Failed to serialize state: {e}"))?;
-    let tmp_path = path.with_extension("json.tmp");
-    fs::write(&tmp_path, json.as_bytes())
-        .map_err(|e| format!("Failed to write temp state '{}': {e}", tmp_path.display()))?;
-    fs::rename(&tmp_path, path)
-        .map_err(|e| format!("Failed to commit state '{}': {e}", path.display()))?;
-    Ok(())
+    winstate::save(path, &clean)
 }
 
 /// Loads `%APPDATA%\drvscan\state.json`.
